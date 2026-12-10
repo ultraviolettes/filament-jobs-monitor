@@ -90,21 +90,20 @@ class QueueStatsOverview extends BaseWidget
     private function countPerDay(int $days, ?Closure $constrain = null): array
     {
         $query = resolve(QueueMonitor::class)::query()
+            ->selectRaw('DATE(created_at) as day, COUNT(*) as c')
             ->where('created_at', '>=', Carbon::now()->subDays($days - 1)->startOfDay());
 
         if ($constrain !== null) {
             $query = $constrain($query);
         }
 
-        $countsByDay = $query
-            ->get(['created_at'])
-            ->countBy(fn (QueueMonitor $monitor): string => $monitor->created_at->toDateString());
+        $countsByDay = $query->groupByRaw('DATE(created_at)')
+            ->pluck('c', 'day');
 
         $data = [];
-
         for ($i = $days - 1; $i >= 0; $i--) {
             $date = Carbon::now()->subDays($i)->toDateString();
-            $data[] = $countsByDay->get($date, 0);
+            $data[] = (int) $countsByDay->get($date, 0);
         }
 
         return $data;

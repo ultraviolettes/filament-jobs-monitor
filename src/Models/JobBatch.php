@@ -2,6 +2,7 @@
 
 namespace Croustibat\FilamentJobsMonitor\Models;
 
+use Croustibat\FilamentJobsMonitor\Resources\QueueMonitorResource;
 use Illuminate\Bus\Batch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -115,7 +116,9 @@ class JobBatch extends Model
             return 'cancelled';
         }
 
-        if ($this->failed_jobs > 0 && $this->pending_jobs === 0) {
+        // Laravel keeps failed jobs in `pending_jobs`: once only failed jobs are
+        // left, the batch has run to the end, with failures.
+        if ($this->failed_jobs > 0 && $this->pending_jobs <= $this->failed_jobs) {
             return 'failed';
         }
 
@@ -133,7 +136,19 @@ class JobBatch extends Model
 
     public function finishedAt(): ?Carbon
     {
-        return $this->finished_at === null ? null : Carbon::createFromTimestamp($this->finished_at);
+        if ($this->finished_at !== null) {
+            return Carbon::createFromTimestamp($this->finished_at);
+        }
+
+        // Laravel only stamps a batch with failures once they are retried: until
+        // then, the last monitored job to finish tells when it stopped.
+        if ($this->status() === 'failed' && QueueMonitorResource::tracksBatches()) {
+            $last = $this->monitors()->reorder()->max('finished_at');
+
+            return $last === null ? null : Carbon::parse($last);
+        }
+
+        return null;
     }
 
     /**

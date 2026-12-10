@@ -2,6 +2,7 @@
 
 namespace Croustibat\FilamentJobsMonitor\Columns;
 
+use Croustibat\FilamentJobsMonitor\Models\QueueMonitor;
 use Filament\Support\Components\Contracts\HasEmbeddedView;
 use Filament\Tables\Columns\Column;
 
@@ -15,6 +16,8 @@ class ProgressColumn extends Column implements HasEmbeddedView
         $progress = is_numeric($state) ? (int) $state : 0;
 
         $barColor = match (true) {
+            // a failed job often reports 100 %: never show it as a green bar
+            $this->getRecord() instanceof QueueMonitor && $this->getRecord()->hasFailed() => 'var(--danger-500)',
             $progress >= 100 => '#22c55e', // green-500
             $progress >= 50 => '#3b82f6',  // blue-500
             $progress > 0 => '#eab308',    // yellow-500

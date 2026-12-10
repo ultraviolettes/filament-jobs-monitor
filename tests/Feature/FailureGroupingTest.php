@@ -3,7 +3,9 @@
 use Croustibat\FilamentJobsMonitor\Models\FailureGroup;
 use Croustibat\FilamentJobsMonitor\Models\QueueMonitor;
 use Croustibat\FilamentJobsMonitor\QueueMonitorProvider;
+use Croustibat\FilamentJobsMonitor\Resources\QueueMonitorResource\Pages\ListFailures;
 use Croustibat\FilamentJobsMonitor\Resources\QueueMonitorResource\Widgets\FailureStatsOverview;
+use Filament\Tables\Table;
 use Illuminate\Contracts\Queue\Job as JobContract;
 
 beforeEach(function () {
@@ -224,4 +226,58 @@ it('computes the four failure stats', function () {
         ->and($stats[1]->getValue())->toBe('1')
         ->and($stats[2]->getValue())->toBe('100%')
         ->and($stats[3]->getValue())->toBe('0');
+});
+
+function failuresTable(): Table
+{
+    $livewire = new ListFailures;
+    (fn () => $this->table = $this->table(Table::make($this)))->call($livewire);
+
+    return $livewire->getTable();
+}
+
+function failureOccurrence(FailureGroup $group, string $jobId, string $message, int $minutesAgo): QueueMonitor
+{
+    return QueueMonitor::create([
+        'job_id' => $jobId,
+        'name' => 'App\Jobs\FooJob',
+        'queue' => 'default',
+        'started_at' => now()->subMinutes($minutesAgo),
+        'finished_at' => now()->subMinutes($minutesAgo),
+        'failed' => true,
+        'attempt' => 1,
+        'exception_message' => $message,
+        'failure_signature' => $group->signature,
+    ]);
+}
+
+it('shows the message of the latest occurrence, with the normalised form as tooltip', function () {
+    FailureGroup::recordFailure('RuntimeException', 'App\Jobs\FooJob', 'default', 'Order 41 not found');
+    $group = FailureGroup::recordFailure('RuntimeException', 'App\Jobs\FooJob', 'default', 'Order 42 not found');
+    failureOccurrence($group, 'uuid-1', 'Order 41 not found', 2);
+    failureOccurrence($group, 'uuid-2', 'Order 42 not found', 1);
+
+    $record = FailureGroup::query()->withLatestMessage()->sole();
+    $column = failuresTable()->getColumn('message')->record($record);
+
+    expect($record->latest_message)->toBe('Order 42 not found')
+        ->and($column->getState())->toBe('Order 42 not found')
+        ->and($column->getTooltip())->toBe('Order <num> not found');
+});
+
+it('falls back to the normalised message once the occurrences are pruned', function () {
+    FailureGroup::recordFailure('RuntimeException', 'App\Jobs\FooJob', 'default', 'Order 42 not found');
+
+    $record = FailureGroup::query()->withLatestMessage()->sole();
+
+    expect($record->latest_message)->toBeNull()
+        ->and(failuresTable()->getColumn('message')->record($record)->getState())->toBe('Order <num> not found');
+});
+
+it('lists occurrences and last seen right after the exception, with the job class under it', function () {
+    $group = FailureGroup::recordFailure('RuntimeException', 'App\Jobs\FooJob', 'default', 'Boom');
+    $table = failuresTable();
+
+    expect(array_keys($table->getColumns()))->toBe(['exception_class', 'occurrences_count', 'last_occurred_at', 'message', 'trend'])
+        ->and($table->getColumn('exception_class')->record($group)->getDescriptionBelow())->toBe('FooJob');
 });

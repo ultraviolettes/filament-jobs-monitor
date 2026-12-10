@@ -41,6 +41,12 @@ jobs:
 
       - name: Install dependencies
         run: composer update --prefer-stable --prefer-dist --no-interaction --no-progress
+        # Temporary: Packagist publishes PKSA-4hy6-m98j-dz9f and PKSA-8qx3-n5y5-vvnd
+        # with malformed version ranges that match every laravel/framework
+        # release, so Composer refuses to install any. Remove this env once
+        # Packagist fixes their ranges.
+        env:
+          COMPOSER_NO_SECURITY_BLOCKING: 1
 
       - name: Run PHPStan
         run: vendor/bin/phpstan analyse --no-progress --error-format=github

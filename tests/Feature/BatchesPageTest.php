@@ -4,6 +4,7 @@ use Croustibat\FilamentJobsMonitor\Models\JobBatch;
 use Croustibat\FilamentJobsMonitor\Models\QueueMonitor;
 use Croustibat\FilamentJobsMonitor\Resources\QueueMonitorResource;
 use Croustibat\FilamentJobsMonitor\Resources\QueueMonitorResource\Pages\ListBatches;
+use Filament\Tables\Table;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -96,7 +97,44 @@ it('maps every batch state', function (array $attributes, string $expected) {
     'processing' => [['pending_jobs' => 3], 'processing'],
     'finished' => [['pending_jobs' => 0, 'finished_at' => 1759500000], 'finished'],
     'failed' => [['pending_jobs' => 0, 'failed_jobs' => 2, 'finished_at' => 1759500000], 'failed'],
+    // Laravel counts failed jobs as pending: only failed jobs left means done, with failures
+    'finished with failures' => [['pending_jobs' => 3, 'failed_jobs' => 3], 'failed'],
+    'processing with failures' => [['pending_jobs' => 5, 'failed_jobs' => 3], 'processing'],
     'cancelled' => [['pending_jobs' => 5, 'cancelled_at' => 1759500000], 'cancelled'],
+]);
+
+it('dates a batch finished with failures from its last monitored job', function () {
+    createBatchesTable();
+
+    $batch = batch(['id' => 'batch-1', 'total_jobs' => 2, 'pending_jobs' => 1, 'failed_jobs' => 1]);
+
+    foreach ([['ok', false, 5], ['ko', true, 2]] as [$jobId, $failed, $minutesAgo]) {
+        QueueMonitor::create([
+            'job_id' => $jobId, 'name' => 'App\\Jobs\\Example', 'batch_id' => 'batch-1', 'queue' => 'default',
+            'started_at' => now()->subMinutes($minutesAgo + 1), 'finished_at' => now()->subMinutes($minutesAgo)->startOfSecond(),
+            'failed' => $failed, 'attempt' => 1,
+        ]);
+    }
+
+    expect($batch->status())->toBe('failed')
+        ->and($batch->finishedAt()?->toDateTimeString())->toBe(now()->subMinutes(2)->toDateTimeString())
+        ->and(batch(['pending_jobs' => 4])->finishedAt())->toBeNull();
+});
+
+it('filters batches finished with failures as failed, not processing', function (string $status, array $expected) {
+    createBatchesTable();
+
+    batch(['id' => 'done-with-failures', 'pending_jobs' => 3, 'failed_jobs' => 3]);
+    batch(['id' => 'running', 'pending_jobs' => 5, 'failed_jobs' => 1]);
+
+    $query = JobBatch::query();
+    $filter = (new ReflectionClass(ListBatches::class))->newInstanceWithoutConstructor();
+    $table = $filter->table(Table::make($filter));
+
+    expect($table->getFilter('status')->apply($query, ['value' => $status])->pluck('id')->all())->toBe($expected);
+})->with([
+    'failed' => ['failed', ['done-with-failures']],
+    'processing' => ['processing', ['running']],
 ]);
 
 it('names an unnamed batch after its id', function () {

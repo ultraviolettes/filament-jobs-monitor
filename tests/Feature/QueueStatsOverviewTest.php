@@ -40,15 +40,17 @@ it('computes execution time stats on the current database driver', function () {
 });
 
 it('counts jobs per day for the chart', function () {
+    $this->travelTo(now()->setTime(12, 0));
+
     // 3 days of history inside the 7-day window: 1 job on day -6, 2 on day -4,
     // 5 on today. Days without jobs must come back as 0.
     $rows = [
         ['job_id' => 'uuid-1', 'started_at' => now()->subDays(6)->setTime(10, 0), 'finished_at' => now()->subDays(6)->setTime(10, 0, 5), 'failed' => false],
         ['job_id' => 'uuid-2', 'started_at' => now()->subDays(4)->setTime(9, 0), 'finished_at' => now()->subDays(4)->setTime(9, 0, 3), 'failed' => true],
         ['job_id' => 'uuid-3', 'started_at' => now()->subDays(4)->setTime(11, 30), 'finished_at' => now()->subDays(4)->setTime(11, 30, 12), 'failed' => false],
-        ['job_id' => 'uuid-4', 'started_at' => now()->subHours(5), 'finished_at' => now()->subHours(4, 59), 'failed' => false],
-        ['job_id' => 'uuid-5', 'started_at' => now()->subHours(3), 'finished_at' => now()->subHours(2, 58), 'failed' => true],
-        ['job_id' => 'uuid-6', 'started_at' => now()->subHours(2), 'finished_at' => now()->subHours(1, 59), 'failed' => false],
+        ['job_id' => 'uuid-4', 'started_at' => now()->subHours(5), 'finished_at' => now()->subHours(4)->subMinutes(59), 'failed' => false],
+        ['job_id' => 'uuid-5', 'started_at' => now()->subHours(3), 'finished_at' => now()->subHours(2)->subMinutes(58), 'failed' => true],
+        ['job_id' => 'uuid-6', 'started_at' => now()->subHours(2), 'finished_at' => now()->subHour()->subMinutes(59), 'failed' => false],
         ['job_id' => 'uuid-7', 'started_at' => now()->subHour(), 'finished_at' => now()->subMinutes(58), 'failed' => false],
         ['job_id' => 'uuid-8', 'started_at' => now()->subMinutes(30), 'finished_at' => now()->subMinutes(29), 'failed' => false],
     ];

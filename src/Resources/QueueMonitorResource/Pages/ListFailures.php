@@ -104,7 +104,7 @@ class ListFailures extends Page implements HasTable
     {
         return $table
             ->query(function () {
-                $query = resolve(FailureGroup::class)::query();
+                $query = resolve(FailureGroup::class)::query()->withLatestMessage();
 
                 return match ($this->activeTab) {
                     'open' => $query->whereNull('resolved_at'),
@@ -118,22 +118,10 @@ class ListFailures extends Page implements HasTable
                     ->badge()
                     ->color(fn (FailureGroup $record): string => $record->isResolved() ? 'success' : 'danger')
                     ->formatStateUsing(fn (string $state): string => class_basename($state))
-                    ->tooltip(fn (FailureGroup $record): string => $record->exception_class),
-                TextColumn::make('message')
-                    ->label(__('filament-jobs-monitor::translations.message'))
-                    ->fontFamily(FontFamily::Mono)
-                    ->limit(70)
-                    ->tooltip(fn (FailureGroup $record): ?string => $record->message)
-                    ->searchable()
-                    ->description(fn (FailureGroup $record): ?string => $record->queue
-                        ? __('filament-jobs-monitor::translations.queue').': '.$record->queue
-                        : null),
-                TextColumn::make('job_class')
-                    ->label(__('filament-jobs-monitor::translations.job_class'))
-                    ->fontFamily(FontFamily::Mono)
-                    ->formatStateUsing(fn (string $state): string => class_basename($state))
-                    ->tooltip(fn (FailureGroup $record): ?string => $record->job_class)
-                    ->searchable(),
+                    ->tooltip(fn (FailureGroup $record): string => $record->exception_class)
+                    // the job class sits under the exception, so the actions fit at 1440 px
+                    ->description(fn (FailureGroup $record): ?string => $record->job_class ? class_basename($record->job_class) : null)
+                    ->searchable(['job_class']),
                 TextColumn::make('occurrences_count')
                     ->label(__('filament-jobs-monitor::translations.occurrences'))
                     ->numeric()
@@ -149,6 +137,18 @@ class ListFailures extends Page implements HasTable
                 DateTimeColumn::make('last_occurred_at')
                     ->label(__('filament-jobs-monitor::translations.last_seen'))
                     ->sortable(),
+                TextColumn::make('message')
+                    ->label(__('filament-jobs-monitor::translations.message'))
+                    // the message as raised, the normalised form it is grouped by in the tooltip
+                    ->state(fn (FailureGroup $record): ?string => $record->latest_message ?? $record->message)
+                    ->fontFamily(FontFamily::Mono)
+                    ->limit(70)
+                    ->wrap()
+                    ->tooltip(fn (FailureGroup $record): ?string => $record->message)
+                    ->searchable()
+                    ->description(fn (FailureGroup $record): ?string => $record->queue
+                        ? __('filament-jobs-monitor::translations.queue').': '.$record->queue
+                        : null),
                 ViewColumn::make('trend')
                     ->label(__('filament-jobs-monitor::translations.trend_7d'))
                     ->view('filament-jobs-monitor::columns.sparkline-column'),

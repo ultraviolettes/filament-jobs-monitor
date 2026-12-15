@@ -1,5 +1,25 @@
 # Upgrade Guide
 
+## Upgrading from v5.1 to v5.2
+
+There is no migration to run and no config to change. The stylesheet changed, so publish it again,
+unless your `composer.json` already runs `filament:upgrade`, which does it for you:
+
+```bash
+php artisan filament:assets
+```
+
+If you published the package's views, your copies are used instead of the new ones: you will not get
+the banner that shows why a job failed, nor the Details modal that fits a phone screen. Publish them
+again, keeping a copy of your own changes since `--force` overwrites them:
+
+```bash
+php artisan vendor:publish --tag="filament-jobs-monitor-views" --force
+```
+
+Or update by hand the three views that changed: `queue-monitor-details`, `partials/stack-trace` and
+`partials/chain-timeline`.
+
 ## Upgrading from v5.0 to v5.1
 
 Nothing is required: batches and chains are opt-in and the package behaves exactly as in 5.0 until

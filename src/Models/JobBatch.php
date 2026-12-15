@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Throwable;
@@ -117,8 +118,10 @@ class JobBatch extends Model
         }
 
         // Laravel keeps failed jobs in `pending_jobs`: once only failed jobs are
-        // left, the batch has run to the end, with failures.
-        if ($this->failed_jobs > 0 && $this->pending_jobs <= $this->failed_jobs) {
+        // left, the batch has run to the end, with failures. Their ids are what
+        // counts them: `failed_jobs` grows on every failed retry and never shrinks.
+        // ranWithFailures() is the same rule in SQL.
+        if ($this->failed_jobs > 0 && $this->pending_jobs <= count((array) json_decode($this->failed_job_ids, true))) {
             return 'failed';
         }
 
@@ -149,6 +152,16 @@ class JobBatch extends Model
         }
 
         return null;
+    }
+
+    /**
+     * Keeps the batches that ran to the end with failures: the rule of
+     * status(), in SQL.
+     */
+    public static function ranWithFailures(Builder $query): Builder
+    {
+        return $query->where('failed_jobs', '>', 0)
+            ->whereJsonLength('failed_job_ids', '>=', DB::raw('pending_jobs'));
     }
 
     /**

@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $tenant_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property-read string|null $latest_message Only set by the withLatestMessage() scope.
  */
 class FailureGroup extends Model
 {
@@ -114,6 +115,23 @@ class FailureGroup extends Model
      * Methods
      *--------------------------------------------------------------------------
      */
+
+    /**
+     * Adds `latest_message`: the message of the most recent occurrence as it
+     * was raised, since the group only keeps it normalised. Null once the
+     * occurrences have been pruned.
+     *
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    public function scopeWithLatestMessage(Builder $query): Builder
+    {
+        return $query->addSelect(['latest_message' => resolve(QueueMonitor::class)::query()
+            ->select('exception_message')
+            ->whereColumn('failure_signature', $this->qualifyColumn('signature'))
+            ->latest('started_at')
+            ->limit(1)]);
+    }
 
     public function isResolved(): bool
     {

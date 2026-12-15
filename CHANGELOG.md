@@ -2,6 +2,33 @@
 
 All notable changes to `filament-jobs-monitor` will be documented in this file.
 
+## 5.2.0 - 2026-12-15
+
+Failures say why they happened, and colours and statuses stop contradicting each other. There is no
+migration to run and no config to change, but the stylesheet changed: run `php artisan filament:assets`
+after upgrading, unless your `composer.json` already runs `filament:upgrade`.
+
+### Added
+
+- **Configurable timestamps**: `->timestamps()` or the `resources.timestamps` config key shows dates relative to now or as a date and time, in the panel timezone and Filament's default format. `->timestampTooltip()` or `resources.timestamp_tooltip` adds a tooltip in either form. Both cover every table and the Started and Finished dates of the job Details modal; the failure and batch slide-overs and the chain timeline stay relative. The default is unchanged (relative, no tooltip), and a published config works without the new keys. Thanks @liborduda. (#203)
+- **Complete Slovak translations**: `sk` covered 20 keys and fell back to English for the rest; it is now in full parity with `en`. Thanks @liborduda. (#197)
+
+### Changed
+
+- **Failures table columns**: Occurrences and Last seen come right after the exception, the job class sits under the exception instead of in its own column, and the message wraps. At 1440 px the row actions are now on screen without scrolling sideways. (#206)
+- **The Failures table shows the message as it was raised**, taken from the latest occurrence, instead of the normalised form that replaces the useful values with `<str>`. The normalised form moves to the tooltip, is still what the search matches, and is shown again once the occurrences have been pruned. (#206)
+- **The "Failed" stats card counts today's failures** ("3 new today") instead of the jobs pending in the queues, which had nothing to do with failures. The widget no longer asks every queue for its size. (#207)
+
+### Fixed
+
+- **The exception message of a failed job was only in the Raw tab of its stack trace.** The Details modal now opens on a banner with the exception class and the full message, and the Job History table shows the message under the job name, truncated to 100 characters. The Name column wraps to make room for it. (#205)
+- **A batch that ran to the end with failures stayed on Processing**, with a Cancel action and no finish time. Laravel keeps failed jobs in `pending_jobs` until they are retried, so this hit any batch dispatched with `allowFailures()` that had one. Such a batch now shows as **Failed** once only failed jobs are left, without the Cancel action; the status filter follows, and, with the batches migration run, Finished shows when its last monitored job ended. (#207)
+- **A failed job had a green 100 % progress bar**; it is now drawn in the panel's danger colour. (#207)
+- **The stats widget could run out of memory on a busy queue**: it loaded every job of the last 7 days to draw its charts, and now counts them per day in the database. This is one part of #190; the slow-jobs query still loads its whole window. Thanks @thettler. (#204)
+- **The Details modal of a failed job overflowed a phone screen**, with its left side out of reach. The stack trace and the chain timeline now shrink to the screen, in the Failures slide-over too. (#208)
+- **The navigation item ignored Filament's label settings**: `titleCaseModelLabel(false)` and `navigationLabel()` now apply to it. The label is the same as before with the shipped translations; a custom plural label keeps its own capitals, so `IT jobs` gives `IT Jobs` and no longer `It Jobs`. Thanks @liborduda. (#202)
+- **The empty Job History table** has its own heading and description, like the Pending, Failures and Batches pages, instead of Filament's generic "No :model", which is ungrammatical in languages that inflect. Thanks @liborduda. (#198)
+
 ## 5.1.1 - 2026-10-31
 
 A fix for the 500 that 5.1.0 could cause on MySQL. Upgrade if you ran the batches migration.

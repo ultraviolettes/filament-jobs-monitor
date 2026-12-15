@@ -45,7 +45,8 @@
     $vendorFramesCount = count(array_filter($frames, fn (array $frame): bool => $frame['vendor']));
 @endphp
 
-<div x-data="{ mode: 'app' }" class="overflow-hidden rounded-lg ring-1 ring-gray-950/5 dark:ring-white/10">
+{{-- A minmax(0, 1fr) track: the nowrap frames would otherwise set the modal's minimum width, wider than a phone. --}}
+<div x-data="{ mode: 'app' }" class="grid grid-cols-1 overflow-hidden rounded-lg ring-1 ring-gray-950/5 dark:ring-white/10">
     <div class="flex flex-wrap items-center gap-2 border-b border-gray-200 px-3 py-2 dark:border-white/10">
         <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">{{ __('filament-jobs-monitor::translations.stack_trace') }}</span>
         @if (count($frames))

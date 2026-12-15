@@ -6,12 +6,10 @@ use Carbon\Carbon;
 use Carbon\CarbonInterval;
 use Closure;
 use Croustibat\FilamentJobsMonitor\Models\QueueMonitor;
-use Croustibat\FilamentJobsMonitor\QueueDiscovery;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Number;
 
 class QueueStatsOverview extends BaseWidget
@@ -29,10 +27,6 @@ class QueueStatsOverview extends BaseWidget
         $aggregatedInfo = resolve(QueueMonitor::class)::query()
             ->select($aggregationColumns)
             ->first();
-
-        $queueSize = collect(QueueDiscovery::all())
-            ->map(fn (string $queue): int => Queue::size($queue))
-            ->sum();
 
         $totalJobs = Number::format($aggregatedInfo->count ?? 0);
         $executionTime = CarbonInterval::seconds((int) $aggregatedInfo->total_time_elapsed)->cascade()->forHumans(short: true, parts: 3);
@@ -57,7 +51,7 @@ class QueueStatsOverview extends BaseWidget
                 ->chart($succeededPerDay)
                 ->color('success'),
             Stat::make(__('filament-jobs-monitor::translations.failed'), Number::format($failedCount))
-                ->description($queueSize.' '.__('filament-jobs-monitor::translations.pending_in_queue'))
+                ->description(__('filament-jobs-monitor::translations.new_today', ['count' => Number::format(end($failedPerDay))]))
                 ->descriptionIcon('heroicon-m-x-circle')
                 ->chart($failedPerDay)
                 ->color($failedCount > 0 ? 'danger' : 'gray'),

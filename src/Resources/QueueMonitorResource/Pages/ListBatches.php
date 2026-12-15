@@ -121,10 +121,10 @@ class ListBatches extends Page implements HasTable
                         'cancelled' => __('filament-jobs-monitor::translations.batch_cancelled'),
                     ])
                     ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
-                        'pending' => $query->whereNull('finished_at')->whereNull('cancelled_at')->whereColumn('pending_jobs', 'total_jobs'),
-                        'processing' => $query->whereNull('finished_at')->whereNull('cancelled_at')->whereColumn('pending_jobs', '<', 'total_jobs'),
+                        'pending' => $query->whereNull('finished_at')->whereNull('cancelled_at')->whereColumn('pending_jobs', 'total_jobs')->whereColumn('pending_jobs', '>', 'failed_jobs'),
+                        'processing' => $query->whereNull('finished_at')->whereNull('cancelled_at')->whereColumn('pending_jobs', '<', 'total_jobs')->whereColumn('pending_jobs', '>', 'failed_jobs'),
                         'finished' => $query->whereNotNull('finished_at')->whereNull('cancelled_at')->where('failed_jobs', 0),
-                        'failed' => $query->whereNull('cancelled_at')->where('failed_jobs', '>', 0)->where('pending_jobs', 0),
+                        'failed' => $query->whereNull('cancelled_at')->where('failed_jobs', '>', 0)->whereColumn('pending_jobs', '<=', 'failed_jobs'),
                         'cancelled' => $query->whereNotNull('cancelled_at'),
                         default => $query,
                     }),

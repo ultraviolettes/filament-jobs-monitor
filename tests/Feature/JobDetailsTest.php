@@ -4,7 +4,27 @@ use Croustibat\FilamentJobsMonitor\Chains;
 use Croustibat\FilamentJobsMonitor\Models\FailedJob;
 use Croustibat\FilamentJobsMonitor\Models\QueueMonitor;
 use Croustibat\FilamentJobsMonitor\Resources\QueueMonitorResource;
+use Filament\Support\Contracts\TranslatableContentDriver;
+use Filament\Tables\Concerns\InteractsWithTable;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Table;
 use Illuminate\Support\Facades\Schema;
+use Livewire\Component;
+
+class JobDetailsTableHost extends Component implements HasTable
+{
+    use InteractsWithTable;
+
+    public function table(Table $table): Table
+    {
+        return QueueMonitorResource::table($table);
+    }
+
+    public function makeFilamentTranslatableContentDriver(): ?TranslatableContentDriver
+    {
+        return null;
+    }
+}
 
 beforeEach(function () {
     // The FailedJob model follows the queue config, which points at the default
@@ -97,6 +117,41 @@ it('shows the payload and the stack trace of a failed job', function () {
         ->toContain('4821')
         ->toContain(__('filament-jobs-monitor::translations.failed'))
         ->not->toContain(__('filament-jobs-monitor::translations.no_payload'));
+});
+
+it('leads the details of a failed job with its exception class and full message', function () {
+    $message = 'cURL error 28: Operation timed out after 30001 milliseconds for https://api.example.com/v1/invoices';
+    $record = monitor([
+        'failed' => true,
+        'exception_class' => 'Illuminate\\Http\\Client\\ConnectionException',
+        'exception_message' => $message,
+        'exception' => "Illuminate\\Http\\Client\\ConnectionException: {$message} in /app/app/Jobs/SyncInvoices.php:12\nStack trace:\n#0 {main}",
+    ]);
+
+    $html = renderDetails($record);
+
+    expect($html)
+        ->toContain('Illuminate\\Http\\Client\\ConnectionException')
+        ->toContain($message)
+        // above the meta strip, not only in the raw trace
+        ->and(strpos($html, $message))->toBeLessThan(strpos($html, __('filament-jobs-monitor::translations.queue')));
+});
+
+it('shows no error banner for a job that did not fail', function () {
+    expect(renderDetails(monitor(['exception_message' => 'stale message'])))->not->toContain('stale message');
+});
+
+it('describes a failed row of the jobs table with its truncated exception message', function () {
+    $livewire = new JobDetailsTableHost;
+    (fn () => $this->table = $this->table(Table::make($this)))->call($livewire);
+
+    $describe = fn (QueueMonitor $record) => $livewire->getTable()->getColumn('name')->record($record)->getDescriptionBelow();
+
+    $failed = monitor(['failed' => true, 'exception_message' => str_repeat('Connection refused ', 20)]);
+
+    expect($describe($failed))->toStartWith('Connection refused')
+        ->and(mb_strlen($describe($failed)))->toBeLessThanOrEqual(103)
+        ->and($describe(monitor(['job_id' => 'job-2'])))->toBeNull();
 });
 
 it('keeps the exception message visible when no stack trace was stored', function () {

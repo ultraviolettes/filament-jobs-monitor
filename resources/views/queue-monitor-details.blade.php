@@ -24,6 +24,18 @@
 @endphp
 
 <div class="space-y-6 text-sm">
+    {{-- why it failed, first: the trace only names the exception class --}}
+    @if ($record->hasFailed() && (filled($record->exception_class) || filled($record->exception_message)))
+        <div class="space-y-1 rounded-lg bg-danger-50 px-3 py-2.5 ring-1 ring-danger-600/20 dark:bg-danger-400/10 dark:ring-danger-400/30">
+            @if (filled($record->exception_class))
+                <div class="break-all font-mono text-xs font-semibold text-danger-700 dark:text-danger-400">{{ $record->exception_class }}</div>
+            @endif
+            @if (filled($record->exception_message))
+                <div class="whitespace-pre-line wrap-anywhere text-sm text-danger-700 dark:text-danger-300">{{ $record->exception_message }}</div>
+            @endif
+        </div>
+    @endif
+
     {{-- meta strip --}}
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
         @foreach ($meta as $item)
@@ -59,12 +71,12 @@
         ])
     @endif
 
-    {{-- stack trace, only for a job that actually failed --}}
+    {{-- stack trace, only for a job that actually failed; the banner above already shows the message --}}
     @if ($record->hasFailed())
         @include('filament-jobs-monitor::partials.stack-trace', [
             'rawTrace' => $record->exception,
             'exceptionClass' => $record->exception_class,
-            'emptyMessage' => $record->exception_message,
+            'emptyMessage' => null,
         ])
 
         @if ($failuresUrl)

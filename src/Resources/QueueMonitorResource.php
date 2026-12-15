@@ -96,6 +96,11 @@ class QueueMonitorResource extends Resource
                     ->searchable(false),
                 TextColumn::make('name')
                     ->label(__('filament-jobs-monitor::translations.name'))
+                    ->description(fn (QueueMonitor $record): ?string => $record->hasFailed() && filled($record->exception_message)
+                        ? Str::limit($record->exception_message, 100)
+                        : null)
+                    // lets the message wrap instead of pushing the actions off screen
+                    ->wrap()
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('queue')

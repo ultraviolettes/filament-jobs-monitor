@@ -2,7 +2,7 @@
 
 All notable changes to `filament-jobs-monitor` will be documented in this file.
 
-## 5.2.0 - 2026-12-15
+## 5.2.0 - 2026-12-16
 
 Failures say why they happened, and colours and statuses stop contradicting each other. There is no
 migration to run and no config to change, but the stylesheet changed: run `php artisan filament:assets`

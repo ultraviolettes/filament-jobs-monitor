@@ -5,6 +5,7 @@ namespace Croustibat\FilamentJobsMonitor\Tests;
 use Croustibat\FilamentJobsMonitor\FilamentJobsMonitorServiceProvider;
 use Filament\FilamentServiceProvider;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Livewire\LivewireServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
@@ -25,6 +26,15 @@ class TestCase extends Orchestra
         Factory::guessFactoryNamesUsing(
             fn (string $modelName) => 'Croustibat\\FilamentJobsMonitor\\Database\\Factories\\'.class_basename($modelName).'Factory'
         );
+    }
+
+    protected function tearDown(): void
+    {
+        // A finished test keeps its connection open until PHP collects the
+        // application, and MySQL refuses the 152nd one.
+        DB::disconnect('testing');
+
+        parent::tearDown();
     }
 
     protected function getPackageProviders($app)

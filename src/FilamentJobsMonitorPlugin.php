@@ -87,6 +87,12 @@ class FilamentJobsMonitorPlugin implements Plugin
     protected SubNavigationPosition|Closure|null $subNavigationPosition = null;
 
     /**
+     * The "Top slow jobs" widget status. Null falls back to the `slow.widget`
+     * config key.
+     */
+    protected bool|Closure|null $slowJobsWidget = null;
+
+    /**
      * The authorization callbacks, keyed by ability.
      *
      * @var array<string, bool|Closure>
@@ -381,6 +387,24 @@ class FilamentJobsMonitorPlugin implements Plugin
     {
         $this->timestampTooltip = $tooltip;
         $this->hasTimestampTooltip = true;
+
+        return $this;
+    }
+
+    /**
+     * Determine whether the "Top slow jobs" widget is shown.
+     */
+    public function hasSlowJobsWidget(): bool
+    {
+        return (bool) ($this->evaluate($this->slowJobsWidget) ?? config('filament-jobs-monitor.slow.widget', true));
+    }
+
+    /**
+     * Show or hide the "Top slow jobs" widget. Slow runs are flagged either way.
+     */
+    public function slowJobsWidget(bool|Closure $condition = true): static
+    {
+        $this->slowJobsWidget = $condition;
 
         return $this;
     }

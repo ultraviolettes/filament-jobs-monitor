@@ -112,6 +112,11 @@ return [
          */
         'enabled' => true,
         /**
+         * Show the "Top slow jobs" widget. When false, slow runs are still
+         * flagged in the table and JobMonitorSlow is still dispatched.
+         */
+        'widget' => true,
+        /**
          * Absolute limit, in seconds (null disables it).
          */
         'threshold_seconds' => 60,

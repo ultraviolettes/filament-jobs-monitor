@@ -1,9 +1,11 @@
 <?php
 
 use Croustibat\FilamentJobsMonitor\Events\JobMonitorSlow;
+use Croustibat\FilamentJobsMonitor\FilamentJobsMonitorPlugin;
 use Croustibat\FilamentJobsMonitor\Models\QueueMonitor;
 use Croustibat\FilamentJobsMonitor\QueueMonitorProvider;
 use Croustibat\FilamentJobsMonitor\Resources\QueueMonitorResource;
+use Croustibat\FilamentJobsMonitor\Resources\QueueMonitorResource\Widgets\SlowJobsOverview;
 use Croustibat\FilamentJobsMonitor\SlowJobs;
 use Illuminate\Contracts\Queue\Job as JobContract;
 use Illuminate\Support\Facades\DB;
@@ -177,3 +179,21 @@ it('tells why a run is flagged', function () {
         ->and(QueueMonitorResource::slowTooltipFor(ran('App\\Jobs\\Report', 1)))
         ->toBeNull();
 });
+
+it('shows the slow jobs widget by default', function () {
+    expect(SlowJobsOverview::canView())->toBeTrue();
+});
+
+it('hides the slow jobs widget through the config and still flags slow runs', function () {
+    config()->set('filament-jobs-monitor.slow.widget', false);
+
+    expect(SlowJobsOverview::canView())->toBeFalse()
+        ->and(SlowJobs::isSlow(ran('App\\Jobs\\Report', 120)))->toBeTrue();
+});
+
+it('lets the plugin win over the config for the slow jobs widget', function (bool $visible) {
+    config()->set('filament-jobs-monitor.slow.widget', ! $visible);
+    FilamentJobsMonitorPlugin::get()->slowJobsWidget(fn (): bool => $visible);
+
+    expect(SlowJobsOverview::canView())->toBe($visible);
+})->with([true, false]);

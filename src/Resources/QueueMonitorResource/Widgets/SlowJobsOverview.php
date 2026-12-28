@@ -2,6 +2,7 @@
 
 namespace Croustibat\FilamentJobsMonitor\Resources\QueueMonitorResource\Widgets;
 
+use Croustibat\FilamentJobsMonitor\FilamentJobsMonitorPlugin;
 use Croustibat\FilamentJobsMonitor\SlowJobs;
 use Filament\Widgets\Widget;
 
@@ -23,7 +24,7 @@ class SlowJobsOverview extends Widget
 
     public static function canView(): bool
     {
-        return SlowJobs::enabled();
+        return SlowJobs::enabled() && FilamentJobsMonitorPlugin::get()->hasSlowJobsWidget();
     }
 
     /**

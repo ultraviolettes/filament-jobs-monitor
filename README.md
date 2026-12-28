@@ -444,12 +444,21 @@ their median, p95 and the trend against the previous window.
 // config/filament-jobs-monitor.php
 'slow' => [
     'enabled' => true,
+    'widget' => true,            // false hides the Top slow jobs widget
     'threshold_seconds' => 60,   // null disables the absolute limit
     'anomaly_multiplier' => 2.0,
     'min_samples' => 20,
     'window_days' => 7,
     'cache_ttl' => 300,
 ],
+```
+
+To hide only the **Top slow jobs** widget, set `slow.widget` to `false` or use the plugin, which wins
+over the config. Slow runs are still flagged and `JobMonitorSlow` is still dispatched:
+
+```php
+FilamentJobsMonitorPlugin::make()
+    ->slowJobsWidget(false) // a closure works too
 ```
 
 Medians and percentiles are computed in PHP from a single query over the window — SQLite and MySQL
